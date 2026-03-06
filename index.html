@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FTD Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #080a12;
+    --surface: #0c0e1a;
+    --surface2: #12152a;
+    --border: #1c2040;
+    --text: #dde1f0;
+    --muted: #4a5280;
+    --accent: #40c4ff;
+    --green: #00e676;
+    --yellow: #ffd740;
+    --red: #ff5252;
+    --purple: #b388ff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'IBM Plex Mono', monospace; font-size: 13px; min-height: 100vh; }
+
+  /* HEADER */
+  #header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 28px; display: flex; align-items: center; justify-content: space-between; height: 52px; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 13px; letter-spacing: 0.18em; color: var(--accent); font-weight: 700; text-transform: uppercase; }
+  .nav { display: flex; height: 52px; }
+  .nav-btn { background: transparent; border: none; border-bottom: 2px solid transparent; color: var(--muted); padding: 0 16px; height: 52px; cursor: pointer; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-family: inherit; transition: all 0.15s; }
+  .nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); background: #40c4ff0d; }
+  .nav-btn:hover { color: var(--text); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+
+  /* MAIN */
+  #main { padding: 28px 32px; max-width: 1440px; margin: 0 auto; }
+
+  /* VIEWS */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; }
+  .card-accent { border-left: 3px solid var(--accent); }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 18px 20px; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 20px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+
+  /* SECTION TITLE */
+  .sec-title { font-size: 10px; color: var(--accent); letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 14px; font-weight: 600; }
+
+  /* TABLE */
+  table { width: 100%; border-collapse: collapse; }
+  th { padding: 9px 12px; text-align: left; font-size: 10px; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; border-bottom: 1px solid var(--border); white-space: nowrap; font-family: inherit; font-weight: 600; }
+  td { padding: 10px 12px; border-bottom: 1px solid #0f1120; vertical-align: middle; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: #40c4ff06; }
+
+  /* BADGES */
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em; }
+  .badge-high { background: #ff525218; color: var(--red); border: 1px solid #ff525230; }
+  .badge-medium { background: #ffd74018; color: var(--yellow); border: 1px solid #ffd74030; }
+  .badge-low { background: #00e67618; color: var(--green); border: 1px solid #00e67630; }
+  .grade-box { width: 24px; height: 24px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+
+  /* MINI BAR */
+  .bar-track { background: var(--surface2); border-radius: 2px; height: 4px; width: 100%; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 2px; transition: width 0.8s ease; }
+
+  /* BUTTONS */
+  .btn { padding: 8px 18px; border-radius: 4px; border: none; cursor: pointer; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; font-family: inherit; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: var(--bg); }
+  .btn-ghost { background: transparent; color: var(--accent); border: 1px solid #40c4ff30; }
+  .btn-ghost:hover { background: #40c4ff10; }
+  .btn-sm { background: var(--surface2); color: var(--text); padding: 5px 12px; font-size: 10px; border: none; border-radius: 4px; cursor: pointer; font-family: inherit; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 600; }
+  .btn-sm:hover { background: #1c2040; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* SELECTS */
+  select { background: var(--surface); border: 1px solid var(--border); color: var(--text); padding: 7px 10px; border-radius: 4px; font-size: 11px; font-family: inherit; cursor: pointer; }
+
+  /* FILTERS ROW */
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* PAGE HEADER ROW */
+  .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .page-title { font-size: 16px; font-weight: 700; }
+
+  /* RISK BAR ROW */
+  .risk-row { margin-bottom: 14px; }
+  .risk-label-row { display: flex; justify-content: space-between; margin-bottom: 5px; font-size: 11px; }
+
+  /* GRADE GRID */
+  .grade-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px; }
+  .grade-cell { text-align: center; background: var(--surface2); border-radius: 6px; padding: 14px 6px; }
+
+  /* LOADING / ERROR */
+  #loading-screen { display: flex; align-items: center; justify-content: center; min-height: 60vh; flex-direction: column; gap: 16px; }
+  .spinner { font-size: 11px; color: var(--accent); letter-spacing: 0.2em; text-transform: uppercase; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+  .error-box { background: #ff525210; border: 1px solid #ff525230; border-radius: 8px; padding: 14px 18px; color: var(--red); font-size: 12px; }
+
+  /* MODAL */
+  #modal-overlay { display: none; position: fixed; inset: 0; background: #00000099; z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+  #modal-overlay.open { display: flex; }
+  #modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 28px; max-width: 640px; width: 100%; max-height: 85vh; overflow-y: auto; }
+
+  /* AI INSIGHT BOX */
+  #insight-box { display: none; background: var(--surface); border: 1px solid #40c4ff20; border-left: 3px solid var(--accent); border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+  #insight-box.open { display: block; }
+
+  /* PAGINATION */
+  .pagination { display: flex; gap: 8px; margin-top: 16px; align-items: center; }
+  .page-info { font-size: 11px; color: var(--muted); }
+
+  /* SCORE BREAKDOWN */
+  .breakdown-grid { display: flex; gap: 8px; }
+  .breakdown-cell { flex: 1; background: var(--surface2); border-radius: 6px; padding: 10px; }
+
+  /* NOTE ITEM */
+  .note-item { background: var(--surface2); border-radius: 6px; padding: 10px 14px; margin-bottom: 8px; font-size: 12px; line-height: 1.65; color: #b0b8d0; }
+
+  /* DETAIL GRID */
+  .detail-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 18px; }
+  .detail-cell { background: var(--surface2); border-radius: 6px; padding: 12px; }
+  .detail-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 3px; }
+  .detail-val { font-size: 14px; font-weight: 700; }
+
+  /* SENTIMENT COLOR HELPERS */
+  .sent-pos { color: var(--green); }
+  .sent-neg { color: var(--red); }
+  .sent-neu { color: var(--yellow); }
+
+  /* AFFILIATES WARNING */
+  .warn-box { background: #ff525210; border: 1px solid #ff525230; border-radius: 8px; padding: 14px 18px; font-size: 12px; color: var(--red); margin-top: 16px; }
+
+  /* SETTINGS PANEL */
+  #settings-panel { display: none; position: fixed; top: 52px; right: 0; width: 360px; height: calc(100vh - 52px); background: var(--surface); border-left: 1px solid var(--border); z-index: 150; padding: 24px; overflow-y: auto; }
+  #settings-panel.open { display: block; }
+  .settings-field { margin-bottom: 18px; }
+  .settings-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 6px; display: block; }
+  .settings-input { width: 100%; background: var(--surface2); border: 1px solid var(--border); color: var(--text); padding: 10px; border-radius: 4px; font-family: inherit; font-size: 12px; }
+  textarea.settings-input { min-height: 80px; resize: vertical; }
+
+  /* RAW */
+  #raw-pre { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; font-size: 11px; overflow: auto; max-height: 70vh; color: #b0b8d0; white-space: pre-wrap; word-break: break-all; }
+
+  /* STATUS DOT */
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .dot-green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot-red { background: var(--red); }
+  .dot-yellow { background: var(--yellow); animation: pulse 1.5s infinite; }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2,1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    #main { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div id="header">
+  <div style="display:flex;align-items:center;gap:24px">
+    <div class="logo">◈ FTD Intelligence</div>
+    <div class="nav">
+      <button class="nav-btn active" onclick="switchView('dashboard')">Dashboard</button>
+      <button class="nav-btn" onclick="switchView('clients')">Clients</button>
+      <button class="nav-btn" onclick="switchView('affiliates')">Affiliates</button>
+      <button class="nav-btn" onclick="switchView('raw')">Raw</button>
+    </div>
+  </div>
+  <div class="header-right">
+    <span id="ai-status" style="font-size:10px;color:var(--yellow);letter-spacing:0.1em;display:none">◌ AI SCORING...</span>
+    <span id="error-status" style="font-size:10px;color:var(--red);display:none"></span>
+    <span id="live-dot" style="display:none"><span class="dot dot-green"></span><span style="font-size:10px;color:var(--green)">LIVE</span></span>
+    <button class="btn btn-ghost" style="font-size:10px;padding:6px 14px" onclick="toggleSettings()">⚙ Config</button>
+    <button class="btn btn-ghost" style="font-size:10px;padding:6px 14px" onclick="loadData(currentPage)" id="refresh-btn">↺ Refresh</button>
+  </div>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div id="settings-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+    <div style="font-size:12px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:var(--accent)">Configuration</div>
+    <button class="btn btn-ghost" style="padding:4px 10px;font-size:10px" onclick="toggleSettings()">✕</button>
+  </div>
+  <div class="settings-field">
+    <label class="settings-label">API Base URL</label>
+    <input id="cfg-url" class="settings-input" value="https://2e97e207-backend.dataconect.com/api/v1" />
+  </div>
+  <div class="settings-field">
+    <label class="settings-label">Bearer Token</label>
+    <textarea id="cfg-token" class="settings-input">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjEzZmQ3NDc0LWFhYmItNDM1ZS1iYThhLTVlZmYwNWRiNWYxYiIsInVzZXJuYW1lIjoicmljaGFyZC55b25nIiwicm9sZSI6IlN1cGVyQWRtaW4iLCJsYXN0UGFzc3dvcmRDaGFuZ2UiOiIyMDI1LTA1LTA4VDEwOjU2OjUxLjQ2M1oiLCJpczJmYSI6dHJ1ZSwiaXAiOiIxODUuMTA3LjgwLjE0NiIsImlhdCI6MTc3Mjc4NTIyNywiZXhwIjoxNzczMzkwMDI3fQ.nXuFQgs4ZNoZSdN8lZSxap5Su4AjvODfqHcq2H7mDiM</textarea>
+  </div>
+  <div class="settings-field">
+    <label class="settings-label">Page Size</label>
+    <select id="cfg-pagesize" class="settings-input" style="width:100%">
+      <option value="25">25</option>
+      <option value="50" selected>50</option>
+      <option value="100">100</option>
+    </select>
+  </div>
+  <div class="settings-field">
+    <label class="settings-label">Score Weights</label>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+      <div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">FTD %</div>
+        <input id="w-ftd" class="settings-input" type="number" value="40" min="0" max="100" />
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Net Dep %</div>
+        <input id="w-net" class="settings-input" type="number" value="25" min="0" max="100" />
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:4px">Sentiment %</div>
+        <input id="w-sent" class="settings-input" type="number" value="35" min="0" max="100" />
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="applySettings()">Apply & Reload</button>
+  <div style="margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
+    <div style="font-size:10px;color:var(--muted);margin-bottom:10px;letter-spacing:0.1em;text-transform:uppercase">Red Flag Keywords</div>
+    <textarea id="cfg-flags" class="settings-input" style="min-height:80px">chargeback,withdraw,refund,fake,suspicious,test,no answer,not interested,cancel,scam,fraud</textarea>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- LOADING -->
+  <div id="loading-screen">
+    <div class="spinner">◌ Connecting to API...</div>
+  </div>
+
+  <!-- DASHBOARD VIEW -->
+  <div id="view-dashboard" class="view" style="display:none">
+    <div class="page-header">
+      <div>
+        <div class="page-title">Portfolio Overview</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px" id="dash-subtitle">—</div>
+      </div>
+      <button class="btn btn-ghost" onclick="getAiInsight()" id="insight-btn">✦ AI Briefing</button>
+    </div>
+
+    <div id="insight-box">
+      <div class="sec-title">✦ AI Manager Briefing</div>
+      <div id="insight-text" style="font-size:12px;line-height:1.85;color:#b0b8d0;white-space:pre-line"></div>
+    </div>
+
+    <div class="kpi-grid" id="kpi-grid"></div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="sec-title">Risk Distribution</div>
+        <div id="risk-bars"></div>
+      </div>
+      <div class="card">
+        <div class="sec-title">Grade Breakdown</div>
+        <div class="grade-grid" id="grade-grid"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-title">Top 5 & Bottom 5 Clients</div>
+      <table>
+        <thead>
+          <tr>
+            <th></th><th>Client</th><th>Country</th><th>Affiliate</th>
+            <th>FTD</th><th>Net Dep.</th><th>Sentiment</th><th>Score</th><th>Risk</th>
+          </tr>
+        </thead>
+        <tbody id="top-bottom-body"></tbody>
+      </table>
+      <div style="font-size:10px;color:var(--muted);margin-top:10px">↑ Top 5 · ↓ Bottom 5 — click any row for detail</div>
+    </div>
+  </div>
+
+  <!-- CLIENTS VIEW -->
+  <div id="view-clients" class="view" style="display:none">
+    <div class="page-header">
+      <div class="page-title" id="clients-title">Clients</div>
+      <div class="filters">
+        <select id="f-affiliate" onchange="renderClients()"><option value="">All Affiliates</option></select>
+        <select id="f-country" onchange="renderClients()"><option value="">All Countries</option></select>
+        <select id="f-risk" onchange="renderClients()">
+          <option value="">All Risk</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+        </select>
+        <select id="f-sort" onchange="renderClients()">
+          <option value="score">Sort: Score</option>
+          <option value="ftd">Sort: FTD</option>
+          <option value="net">Sort: Net Dep.</option>
+          <option value="risk">Sort: Risk</option>
+        </select>
+      </div>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Grade</th><th>Client</th><th>Email</th><th>Country</th>
+            <th>Affiliate</th><th>Status</th><th>FTD</th><th>Net Dep.</th>
+            <th>Sentiment</th><th>Score</th><th>Risk</th><th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="clients-body"></tbody>
+      </table>
+    </div>
+    <div class="pagination">
+      <span class="page-info" id="page-info">Page 1 / 1</span>
+      <button class="btn-sm" id="btn-prev" onclick="loadData(currentPage-1)" style="display:none">← Prev</button>
+      <button class="btn-sm" id="btn-next" onclick="loadData(currentPage+1)" style="display:none">Next →</button>
+    </div>
+  </div>
+
+  <!-- AFFILIATES VIEW -->
+  <div id="view-affiliates" class="view" style="display:none">
+    <div class="page-header">
+      <div class="page-title">Affiliate Traffic Quality</div>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th><th>Affiliate</th><th>FTDs</th><th>Avg Score</th>
+            <th>Grade</th><th>Total FTD</th><th>Net Deposit</th><th>High Risk</th><th>Quality Signal</th>
+          </tr>
+        </thead>
+        <tbody id="affiliates-body"></tbody>
+      </table>
+    </div>
+    <div id="aff-warn" class="warn-box" style="display:none">
+      ⚠ One or more affiliates have &gt;40% high-risk rate — review traffic source agreements
+    </div>
+  </div>
+
+  <!-- RAW VIEW -->
+  <div id="view-raw" class="view" style="display:none">
+    <div class="page-header">
+      <div class="page-title">Raw API Response</div>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">Use this to verify field names and tune scoring.</div>
+    <pre id="raw-pre">No data loaded yet.</pre>
+  </div>
+
+</div>
+
+<!-- CLIENT MODAL -->
+<div id="modal-overlay" onclick="closeModal()">
+  <div id="modal-box" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px">
+      <div>
+        <div style="font-size:17px;font-weight:700;color:var(--accent)" id="modal-name"></div>
+        <div style="font-size:11px;color:var(--muted);margin-top:3px" id="modal-sub"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="modal-score-pill"></span>
+        <span id="modal-risk-badge"></span>
+        <button class="btn btn-ghost" style="padding:5px 10px;font-size:10px" onclick="closeModal()">✕</button>
+      </div>
+    </div>
+    <div class="detail-grid" id="modal-detail-grid"></div>
+    <div style="margin-bottom:18px">
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px">Score Breakdown</div>
+      <div class="breakdown-grid" id="modal-breakdown"></div>
+    </div>
+    <div>
+      <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px" id="modal-notes-title"></div>
+      <div id="modal-notes-list"></div>
+      <details style="margin-top:14px" id="modal-raw-details">
+        <summary style="font-size:11px;color:var(--muted);cursor:pointer">Raw aggregated data fields</summary>
+        <pre id="modal-raw-agg" style="font-size:10px;color:var(--muted);margin-top:8px;background:var(--bg);padding:10px;border-radius:4px;overflow:auto"></pre>
+      </details>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────────────────────
+let CFG = {
+  baseUrl: 'https://2e97e207-backend.dataconect.com/api/v1',
+  token: document.getElementById('cfg-token').value.trim(),
+  pageSize: 50,
+  weights: { ftd: 0.40, net: 0.25, sent: 0.35 },
+  redFlags: ['chargeback','withdraw','refund','fake','suspicious','test','no answer','not interested','cancel','scam','fraud']
+};
+
+// ── STATE ─────────────────────────────────────────────────────────
+let clients = [];
+let rawData = null;
+let currentPage = 1;
+let totalPages = 1;
+let currentView = 'dashboard';
+
+// ── HELPERS ───────────────────────────────────────────────────────
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => {
+    if (k === 'style') Object.assign(el.style, v);
+    else if (k === 'class') el.className = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  });
+  children.forEach(c => {
+    if (c == null) return;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return el;
+}
+
+function fmt(n) { return (n||0).toLocaleString('en-US', {minimumFractionDigits:0,maximumFractionDigits:0}); }
+function fmtK(n) { return n >= 1000 ? '$' + (n/1000).toFixed(1) + 'k' : '$' + fmt(n); }
+
+function gradeColor(score) {
+  if (score >= 70) return '#00e676';
+  if (score >= 50) return '#40c4ff';
+  if (score >= 30) return '#ffd740';
+  return '#ff5252';
+}
+function gradeLabel(score) {
+  if (score >= 70) return 'A';
+  if (score >= 50) return 'B';
+  if (score >= 30) return 'C';
+  return 'D';
+}
+function riskColor(risk) { return {HIGH:'#ff5252',MEDIUM:'#ffd740',LOW:'#00e676'}[risk] || '#4a5280'; }
+
+function scoreClient(ftd, net, sentiment) {
+  const ftdS = Math.min((ftd||0)/10000, 1)*100;
+  const netS = Math.min(Math.max((net||0)/10000,0),1)*100;
+  const sentS = ((sentiment+1)/2)*100;
+  return Math.round(ftdS*CFG.weights.ftd + netS*CFG.weights.net + sentS*CFG.weights.sent);
+}
+
+function getRisk(score, notes) {
+  const text = (notes||[]).map(n=>(n.text||'').toLowerCase()).join(' ');
+  if (CFG.redFlags.some(f=>text.includes(f)) || score < 20) return 'HIGH';
+  if (score < 45) return 'MEDIUM';
+  return 'LOW';
+}
+
+function sentClass(s) {
+  if (s > 0.3) return 'sent-pos';
+  if (s < -0.2) return 'sent-neg';
+  return 'sent-neu';
+}
+
+function miniBar(value, max, color) {
+  const pct = Math.min((value/(max||1))*100,100);
+  const track = document.createElement('div'); track.className='bar-track';
+  const fill = document.createElement('div'); fill.className='bar-fill';
+  fill.style.width = pct+'%'; fill.style.background = color;
+  track.appendChild(fill); return track;
+}
+
+function gradePill(score) {
+  const box = document.createElement('div');
+  box.className='grade-box';
+  const c = gradeColor(score); const l = gradeLabel(score);
+  box.style.background = c+'22'; box.style.color = c;
+  box.style.border = `1px solid ${c}44`;
+  box.textContent = l; return box;
+}
+
+function scorePill(score) {
+  const wrap = document.createElement('div');
+  wrap.style.display='inline-flex'; wrap.style.alignItems='center'; wrap.style.gap='6px';
+  wrap.appendChild(gradePill(score));
+  const s = document.createElement('span'); s.style.fontSize='13px'; s.style.fontWeight='700'; s.textContent=score;
+  wrap.appendChild(s); return wrap;
+}
+
+// ── API ───────────────────────────────────────────────────────────
+async function apiFetch(path) {
+  const res = await fetch(CFG.baseUrl + path, {
+    headers: { 'Authorization': 'Bearer ' + CFG.token, 'Content-Type': 'application/json' }
+  });
+  if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+  return res.json();
+}
+
+// ── LOAD DATA ─────────────────────────────────────────────────────
+async function loadData(page = 1) {
+  document.getElementById('loading-screen').style.display = 'flex';
+  hideAllViews();
+  setError('');
+
+  try {
+    const path = `/users?join=accountSumAggregatedData&join=affiliateUser||name&join=notes||id,text&join=userStatus||status&limit=${CFG.pageSize}&page=${page}&sort=createdAt,DESC`;
+    const data = await apiFetch(path);
+    rawData = data;
+    document.getElementById('raw-pre').textContent = JSON.stringify(data, null, 2);
+
+    const items = Array.isArray(data) ? data : (data.data || []);
+    const total = data.total || items.length;
+    totalPages = Math.ceil(total / CFG.pageSize);
+    currentPage = page;
+
+    // map fields — also try to detect net deposit field name from first record
+    clients = items.map(u => {
+      const agg = u.accountSumAggregatedData || {};
+      const ftd = agg.ftdAmount ?? u.ftdAmount ?? 0;
+      // try all common field names for net deposit
+      const net = agg.netDeposit ?? agg.totalDeposit ?? agg.balance ?? agg.netBalance ??
+                  agg.totalNetDeposit ?? agg.sumDeposit ?? agg.depositAmount ?? 0;
+      return {
+        id: u.id,
+        name: [(u.firstName||''), (u.lastName||'')].join(' ').trim() || u.email || u.id,
+        email: u.email || '—',
+        country: u.country || '—',
+        affiliate: u.affiliateUser?.name || 'Direct',
+        status: u.userStatus?.status || '—',
+        ftdAmount: parseFloat(ftd) || 0,
+        netDeposit: parseFloat(net) || 0,
+        notes: Array.isArray(u.notes) ? u.notes : [],
+        aggRaw: agg,
+        sentiment: 0, score: 0, risk: 'MEDIUM',
+      };
+    });
+
+    // pre-score without AI
+    clients = clients.map(c => {
+      const score = scoreClient(c.ftdAmount, c.netDeposit, 0);
+      return { ...c, score, risk: getRisk(score, c.notes) };
+    });
+
+    document.getElementById('loading-screen').style.display = 'none';
+    document.getElementById('live-dot').style.display = 'flex';
+    renderAll();
+    switchView(currentView);
+
+    // run AI in background
+    runAiSentiment();
+
+  } catch(e) {
+    document.getElementById('loading-screen').style.display = 'none';
+    setError('API Error: ' + e.message);
+    // show raw view with error
+    document.getElementById('raw-pre').textContent = 'Error: ' + e.message;
+    switchView('raw');
+  }
+}
+
+// ── AI SENTIMENT ──────────────────────────────────────────────────
+async function runAiSentiment() {
+  if (!clients.length) return;
+  document.getElementById('ai-status').style.display = 'inline';
+
+  const items = clients.map(c => {
+    const text = c.notes.map(n=>n.text).filter(Boolean).join(' | ').slice(0,300);
+    return `ID:${c.id} TEXT:"${text||'no comments'}"`;
+  }).join('\n');
+
+  const prompt = `You are a forex broker analyst. Score the sentiment of these CRM comment snippets from -1 (very negative/risky) to 1 (very positive/engaged). Return ONLY a valid JSON array with no explanation or markdown.
+${items}
+Format: [{"id":"...","sentiment":0.8},...]`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b=>b.text||'').join('').replace(/```json|```/g,'').trim();
+    const arr = JSON.parse(text);
+    const map = {};
+    arr.forEach(x => { map[x.id] = parseFloat(x.sentiment) || 0; });
+
+    clients = clients.map(c => {
+      const sentiment = map[c.id] ?? 0;
+      const score = scoreClient(c.ftdAmount, c.netDeposit, sentiment);
+      return { ...c, sentiment, score, risk: getRisk(score, c.notes) };
+    });
+    renderAll();
+  } catch(e) {
+    console.warn('AI sentiment failed:', e);
+  }
+  document.getElementById('ai-status').style.display = 'none';
+}
+
+// ── RENDER ALL ────────────────────────────────────────────────────
+function renderAll() {
+  renderDashboard();
+  renderClients();
+  renderAffiliates();
+  populateFilters();
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────
+function renderDashboard() {
+  if (!clients.length) return;
+  const total = clients.length;
+  const avg = Math.round(clients.reduce((s,c)=>s+c.score,0)/total);
+  const gradeA = clients.filter(c=>gradeLabel(c.score)==='A').length;
+  const high = clients.filter(c=>c.risk==='HIGH').length;
+  const medium = clients.filter(c=>c.risk==='MEDIUM').length;
+  const low = clients.filter(c=>c.risk==='LOW').length;
+  const totalFtd = clients.reduce((s,c)=>s+c.ftdAmount,0);
+  const totalNet = clients.reduce((s,c)=>s+c.netDeposit,0);
+
+  document.getElementById('dash-subtitle').textContent =
+    `${total} clients · Page ${currentPage}/${totalPages}`;
+
+  // KPIs
+  const kpis = [
+    ['Avg Quality Score', avg, '#40c4ff'],
+    ['Grade A Clients', gradeA, '#00e676'],
+    ['High Risk', high, '#ff5252'],
+    ['Total FTD', fmtK(totalFtd), '#ffd740'],
+    ['Net Deposit', fmtK(totalNet), '#b388ff'],
+  ];
+  const kgrid = document.getElementById('kpi-grid');
+  kgrid.innerHTML = '';
+  kpis.forEach(([label, val, color]) => {
+    const card = document.createElement('div');
+    card.className='stat-card'; card.style.borderLeft=`3px solid ${color}`;
+    card.innerHTML = `<div style="font-size:26px;font-weight:800;color:${color};line-height:1">${val??'—'}</div>
+      <div style="font-size:10px;color:var(--muted);margin-top:6px;letter-spacing:0.12em;text-transform:uppercase">${label}</div>`;
+    kgrid.appendChild(card);
+  });
+
+  // Risk bars
+  const rb = document.getElementById('risk-bars');
+  rb.innerHTML = '';
+  [['HIGH',high,'#ff5252'],['MEDIUM',medium,'#ffd740'],['LOW',low,'#00e676']].forEach(([label,count,color]) => {
+    const row = document.createElement('div'); row.className='risk-row';
+    row.innerHTML = `<div class="risk-label-row"><span style="color:${color};font-size:11px">${label}</span><span style="color:var(--muted);font-size:11px">${count} / ${total}</span></div>`;
+    row.appendChild(miniBar(count, total, color));
+    rb.appendChild(row);
+  });
+
+  // Grade grid
+  const gg = document.getElementById('grade-grid');
+  gg.innerHTML = '';
+  ['A','B','C','D'].forEach(g => {
+    const score = g==='A'?80:g==='B'?60:g==='C'?35:0;
+    const color = gradeColor(score);
+    const cnt = clients.filter(c=>gradeLabel(c.score)===g).length;
+    const cell = document.createElement('div'); cell.className='grade-cell';
+    cell.innerHTML = `<div style="font-size:26px;font-weight:800;color:${color}">${g}</div>
+      <div style="font-size:18px;font-weight:700;margin-top:4px">${cnt}</div>
+      <div style="font-size:10px;color:var(--muted)">clients</div>`;
+    gg.appendChild(cell);
+  });
+
+  // Top/bottom
+  const sorted = [...clients].sort((a,b)=>b.score-a.score);
+  const top5 = sorted.slice(0,5);
+  const bot5 = [...clients].sort((a,b)=>a.score-b.score).slice(0,5);
+  const tbody = document.getElementById('top-bottom-body');
+  tbody.innerHTML = '';
+  [...top5,...bot5].forEach((c,i) => {
+    const tr = document.createElement('tr'); tr.className='clickable';
+    tr.onclick = () => openModal(c);
+    const arrow = i < 5 ? '↑' : '↓';
+    const opacity = i >= 5 ? '0.6' : '1';
+    tr.style.opacity = opacity;
+    const sentC = sentClass(c.sentiment);
+    tr.innerHTML = `
+      <td><span style="font-size:10px;color:var(--muted)">${arrow}</span></td>
+      <td><span style="color:var(--accent)">${c.name}</span></td>
+      <td>${c.country}</td>
+      <td>${c.affiliate}</td>
+      <td>$${fmt(c.ftdAmount)}</td>
+      <td>$${fmt(c.netDeposit)}</td>
+      <td class="${sentC}">${c.sentiment>=0?'+':''}${c.sentiment.toFixed(2)}</td>
+      <td></td>
+      <td><span class="badge badge-${c.risk.toLowerCase()}">${c.risk}</span></td>`;
+    // score pill cell
+    const scoreTd = tr.querySelectorAll('td')[7];
+    scoreTd.appendChild(scorePill(c.score));
+    tbody.appendChild(tr);
+  });
+}
+
+// ── CLIENTS TABLE ─────────────────────────────────────────────────
+function renderClients() {
+  const affFilter = document.getElementById('f-affiliate').value;
+  const cntryFilter = document.getElementById('f-country').value;
+  const riskFilter = document.getElementById('f-risk').value;
+  const sortVal = document.getElementById('f-sort').value;
+
+  let fc = [...clients];
+  if (affFilter) fc = fc.filter(c=>c.affiliate===affFilter);
+  if (cntryFilter) fc = fc.filter(c=>c.country===cntryFilter);
+  if (riskFilter) fc = fc.filter(c=>c.risk===riskFilter);
+  fc.sort((a,b)=>{
+    if (sortVal==='score') return b.score-a.score;
+    if (sortVal==='ftd') return b.ftdAmount-a.ftdAmount;
+    if (sortVal==='net') return b.netDeposit-a.netDeposit;
+    if (sortVal==='risk') return ['HIGH','MEDIUM','LOW'].indexOf(a.risk)-['HIGH','MEDIUM','LOW'].indexOf(b.risk);
+    return 0;
+  });
+
+  document.getElementById('clients-title').textContent = `Clients — ${fc.length} records`;
+
+  const tbody = document.getElementById('clients-body');
+  tbody.innerHTML = '';
+  fc.forEach(c => {
+    const tr = document.createElement('tr'); tr.className='clickable';
+    tr.onclick = () => openModal(c);
+    const sentC = sentClass(c.sentiment);
+    tr.innerHTML = `
+      <td></td>
+      <td><span style="color:var(--accent)">${c.name}</span></td>
+      <td><span style="color:var(--muted);font-size:11px">${c.email}</span></td>
+      <td>${c.country}</td>
+      <td>${c.affiliate}</td>
+      <td><span style="font-size:11px;color:#b0b8d0">${c.status}</span></td>
+      <td>$${fmt(c.ftdAmount)}</td>
+      <td>$${fmt(c.netDeposit)}</td>
+      <td class="${sentC}">${c.sentiment>=0?'+':''}${c.sentiment.toFixed(2)}</td>
+      <td></td>
+      <td><span class="badge badge-${c.risk.toLowerCase()}">${c.risk}</span></td>
+      <td><span style="color:var(--muted);font-size:11px">${c.notes.length} notes</span></td>`;
+    tr.querySelectorAll('td')[0].appendChild(gradePill(c.score));
+    tr.querySelectorAll('td')[9].appendChild(scorePill(c.score));
+    tbody.appendChild(tr);
+  });
+
+  // pagination
+  document.getElementById('page-info').textContent = `Page ${currentPage} / ${totalPages}`;
+  document.getElementById('btn-prev').style.display = currentPage > 1 ? '' : 'none';
+  document.getElementById('btn-next').style.display = currentPage < totalPages ? '' : 'none';
+}
+
+// ── AFFILIATES ────────────────────────────────────────────────────
+function renderAffiliates() {
+  const affNames = [...new Set(clients.map(c=>c.affiliate))];
+  const stats = affNames.map(name => {
+    const ac = clients.filter(c=>c.affiliate===name);
+    return {
+      name,
+      count: ac.length,
+      avgScore: ac.length ? Math.round(ac.reduce((s,c)=>s+c.score,0)/ac.length) : 0,
+      totalFtd: ac.reduce((s,c)=>s+c.ftdAmount,0),
+      totalNet: ac.reduce((s,c)=>s+c.netDeposit,0),
+      highRisk: ac.filter(c=>c.risk==='HIGH').length,
+    };
+  }).sort((a,b)=>b.avgScore-a.avgScore);
+
+  const tbody = document.getElementById('affiliates-body');
+  tbody.innerHTML = '';
+  let hasHighRisk = false;
+  stats.forEach((aff,i) => {
+    const color = gradeColor(aff.avgScore);
+    const label = gradeLabel(aff.avgScore);
+    const riskPct = aff.count ? Math.round((aff.highRisk/aff.count)*100) : 0;
+    if (riskPct > 40) hasHighRisk = true;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span style="color:${i===0?'var(--green)':'var(--muted)'};font-weight:700">#${i+1}</span></td>
+      <td><strong>${aff.name}</strong></td>
+      <td>${aff.count}</td>
+      <td>${aff.avgScore}</td>
+      <td></td>
+      <td>$${fmt(aff.totalFtd)}</td>
+      <td>$${fmt(aff.totalNet)}</td>
+      <td><span style="color:${aff.highRisk>0?'var(--red)':'var(--muted)'}">${aff.highRisk} (${riskPct}%)</span></td>
+      <td>
+        <div style="width:130px">
+          <div class="bar-track"><div class="bar-fill" style="width:${aff.avgScore}%;background:${color}"></div></div>
+          <div style="font-size:10px;color:var(--muted);margin-top:3px">${aff.avgScore>=60?'✓ Good':aff.avgScore>=40?'~ Average':'✗ Review'}</div>
+        </div>
+      </td>`;
+    // grade box
+    const gradeBox = document.createElement('div'); gradeBox.className='grade-box';
+    gradeBox.style.background=color+'22'; gradeBox.style.color=color; gradeBox.style.border=`1px solid ${color}44`;
+    gradeBox.textContent=label;
+    tr.querySelectorAll('td')[4].appendChild(gradeBox);
+    tbody.appendChild(tr);
+  });
+  document.getElementById('aff-warn').style.display = hasHighRisk ? 'block' : 'none';
+}
+
+// ── FILTERS ───────────────────────────────────────────────────────
+function populateFilters() {
+  const affiliates = [...new Set(clients.map(c=>c.affiliate))].sort();
+  const countries = [...new Set(clients.map(c=>c.country))].filter(x=>x!=='—').sort();
+  const affSel = document.getElementById('f-affiliate');
+  const cSel = document.getElementById('f-country');
+  const curAff = affSel.value; const curC = cSel.value;
+  affSel.innerHTML = '<option value="">All Affiliates</option>';
+  affiliates.forEach(a => { const o=document.createElement('option');o.value=a;o.textContent=a;affSel.appendChild(o); });
+  affSel.value = curAff;
+  cSel.innerHTML = '<option value="">All Countries</option>';
+  countries.forEach(c => { const o=document.createElement('option');o.value=c;o.textContent=c;cSel.appendChild(o); });
+  cSel.value = curC;
+}
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal(c) {
+  document.getElementById('modal-name').textContent = c.name;
+  document.getElementById('modal-sub').textContent = `${c.email} · ${c.country}`;
+  const sp = document.getElementById('modal-score-pill');
+  sp.innerHTML=''; sp.appendChild(scorePill(c.score));
+  const rb = document.getElementById('modal-risk-badge');
+  rb.innerHTML = `<span class="badge badge-${c.risk.toLowerCase()}">${c.risk}</span>`;
+
+  const details = [
+    ['Affiliate', c.affiliate], ['Status', c.status], ['Country', c.country],
+    ['FTD Amount', '$'+fmt(c.ftdAmount)], ['Net Deposit', '$'+fmt(c.netDeposit)],
+    ['AI Sentiment', (c.sentiment>=0?'+':'')+c.sentiment.toFixed(2)],
+  ];
+  const dg = document.getElementById('modal-detail-grid');
+  dg.innerHTML = '';
+  details.forEach(([label,val]) => {
+    dg.innerHTML += `<div class="detail-cell"><div class="detail-label">${label}</div><div class="detail-val">${val}</div></div>`;
+  });
+
+  // breakdown
+  const breakdown = [
+    ['FTD', Math.round(Math.min((c.ftdAmount||0)/10000,1)*100), '#ffd740'],
+    ['Net Dep.', Math.round(Math.min(Math.max((c.netDeposit||0)/10000,0),1)*100), '#b388ff'],
+    ['Sentiment', Math.round(((c.sentiment+1)/2)*100), '#40c4ff'],
+  ];
+  const bg = document.getElementById('modal-breakdown');
+  bg.innerHTML = '';
+  breakdown.forEach(([label,val,color]) => {
+    const cell = document.createElement('div'); cell.className='breakdown-cell';
+    cell.innerHTML = `<div style="font-size:10px;color:var(--muted);margin-bottom:5px">${label}</div>`;
+    cell.appendChild(miniBar(val,100,color));
+    cell.innerHTML += `<div style="font-size:11px;color:${color};margin-top:4px">${val}/100</div>`;
+    // re-append bar since innerHTML wiped it
+    const track = cell.querySelector('.bar-track');
+    if (track) track.querySelector('.bar-fill').style.width = val+'%';
+    bg.appendChild(cell);
+  });
+
+  // notes
+  document.getElementById('modal-notes-title').textContent = `CRM Notes (${c.notes.length})`;
+  const nl = document.getElementById('modal-notes-list');
+  nl.innerHTML = '';
+  if (!c.notes.length) {
+    nl.innerHTML = '<div style="color:var(--muted);font-size:12px">No notes recorded</div>';
+  } else {
+    const color = gradeColor(c.score);
+    c.notes.slice(0,5).forEach(n => {
+      const div = document.createElement('div'); div.className='note-item';
+      div.style.borderLeft = `3px solid ${color}`;
+      div.textContent = n.text || '(empty note)';
+      nl.appendChild(div);
+    });
+    if (c.notes.length > 5) {
+      nl.innerHTML += `<div style="font-size:11px;color:var(--muted)">+${c.notes.length-5} more notes</div>`;
+    }
+  }
+
+  // raw agg
+  const hasAgg = Object.keys(c.aggRaw).length > 0;
+  document.getElementById('modal-raw-details').style.display = hasAgg ? '' : 'none';
+  document.getElementById('modal-raw-agg').textContent = JSON.stringify(c.aggRaw, null, 2);
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+// ── AI INSIGHT ────────────────────────────────────────────────────
+async function getAiInsight() {
+  const btn = document.getElementById('insight-btn');
+  btn.disabled = true; btn.textContent = '◌ Thinking...';
+  const total = clients.length;
+  const avg = Math.round(clients.reduce((s,c)=>s+c.score,0)/total);
+  const high = clients.filter(c=>c.risk==='HIGH').length;
+  const affiliates = [...new Set(clients.map(c=>c.affiliate))];
+  const affStats = affiliates.map(name => {
+    const ac = clients.filter(c=>c.affiliate===name);
+    return { name, count: ac.length, avgScore: Math.round(ac.reduce((s,c)=>s+c.score,0)/ac.length) };
+  }).sort((a,b)=>b.avgScore-a.avgScore);
+  const summary = { total, avg, highRisk:high, topAffiliate:affStats[0]?.name, worstAffiliate:affStats[affStats.length-1]?.name };
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514', max_tokens: 1000,
+        messages: [{ role:'user', content:`You are a senior forex brokerage analyst. Write 4 sharp, actionable bullet-point insights for the Sales Manager. Be direct, specific, and commercial. Data: ${JSON.stringify(summary)}` }]
+      })
+    });
+    const data = await res.json();
+    document.getElementById('insight-text').textContent = data.content.map(b=>b.text||'').join('');
+    document.getElementById('insight-box').classList.add('open');
+  } catch(e) {
+    document.getElementById('insight-text').textContent = 'Could not generate insight: ' + e.message;
+    document.getElementById('insight-box').classList.add('open');
+  }
+  btn.disabled = false; btn.textContent = '✦ AI Briefing';
+}
+
+// ── VIEW SWITCHING ────────────────────────────────────────────────
+function switchView(name) {
+  currentView = name;
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.style.display='none');
+  document.getElementById('view-'+name).style.display = 'block';
+  const btns = document.querySelectorAll('.nav-btn');
+  const viewOrder = ['dashboard','clients','affiliates','raw'];
+  btns[viewOrder.indexOf(name)]?.classList.add('active');
+}
+function hideAllViews() {
+  document.querySelectorAll('.view').forEach(v => v.style.display='none');
+}
+
+// ── SETTINGS ─────────────────────────────────────────────────────
+function toggleSettings() {
+  document.getElementById('settings-panel').classList.toggle('open');
+}
+function applySettings() {
+  CFG.baseUrl = document.getElementById('cfg-url').value.trim();
+  CFG.token = document.getElementById('cfg-token').value.trim();
+  CFG.pageSize = parseInt(document.getElementById('cfg-pagesize').value);
+  CFG.weights.ftd = parseInt(document.getElementById('w-ftd').value)/100;
+  CFG.weights.net = parseInt(document.getElementById('w-net').value)/100;
+  CFG.weights.sent = parseInt(document.getElementById('w-sent').value)/100;
+  CFG.redFlags = document.getElementById('cfg-flags').value.split(',').map(s=>s.trim().toLowerCase());
+  toggleSettings();
+  loadData(1);
+}
+
+// ── ERROR ─────────────────────────────────────────────────────────
+function setError(msg) {
+  const el = document.getElementById('error-status');
+  el.textContent = msg ? '⚠ ' + msg : '';
+  el.style.display = msg ? 'inline' : 'none';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────
+loadData(1);
+</script>
+</body>
+</html>
